@@ -1,0 +1,6 @@
+{
+  "name": "Dominó Placar",
+  "description": "Placar digital moderno para contagem de pontos e gatos no dominó por equipe, com regras personalizáveis, histórico automático, estatísticas e funcionamento offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

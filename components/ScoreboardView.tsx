@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowRight,
   Cat,
   Check,
   Flag,
@@ -33,7 +34,14 @@ interface ScoreboardViewProps {
   onAddPoints: (teamId: string, delta: number, label?: string) => void;
   onAdjustGato: (teamId: string, delta: 1 | -1) => void;
   onAddTeam: (name: string, color: TeamColorKey) => void;
-  onTeamExit: (teamId: string) => void;
+  onTeamExit: (loserTeamId: string, enteringTeamId?: string) => void;
+  pendingExit?: {
+    matchId: string;
+    loserId: string;
+    winnerName: string;
+    loserName: string;
+  } | null;
+  onCancelPendingExit?: () => void;
   onUndo: () => void;
   onFinishMatch: () => void;
   onReopenMatch: () => void;
@@ -50,6 +58,8 @@ export function ScoreboardView({
   onAdjustGato,
   onAddTeam,
   onTeamExit,
+  pendingExit,
+  onCancelPendingExit,
   onUndo,
   onFinishMatch,
   onReopenMatch,
@@ -59,6 +69,10 @@ export function ScoreboardView({
 }: ScoreboardViewProps) {
   const [showAddTeamDialog, setShowAddTeamDialog] = useState(false);
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
+  const [manualExitTeamId, setManualExitTeamId] = useState<string | null>(null);
+  const [selectedQueueTeamId, setSelectedQueueTeamId] = useState<string | null>(
+    null
+  );
   const [newTeamName, setNewTeamName] = useState('');
   const [newTeamColor, setNewTeamColor] = useState<TeamColorKey>('blue');
   const [dismissedWinKey, setDismissedWinKey] = useState<string | null>(null);
@@ -115,6 +129,46 @@ export function ScoreboardView({
   const queuedTeams = getQueuedTeams(match);
   const hasQueue = queuedTeams.length > 0;
   const gridClass = 'grid-cols-1 lg:grid-cols-2';
+
+  const effectiveExitLoserId = pendingExit?.loserId ?? manualExitTeamId;
+  const effectiveExitLoserTeam = effectiveExitLoserId
+    ? activeTeams.find((t) => t.id === effectiveExitLoserId) ?? null
+    : null;
+  const showChooseEnteringModal =
+    !isFinished && Boolean(effectiveExitLoserTeam) && queuedTeams.length > 0;
+
+  const selectedQueueTeam = selectedQueueTeamId
+    ? queuedTeams.find((t) => t.id === selectedQueueTeamId) ?? null
+    : null;
+  const showReplaceActiveModal =
+    !isFinished && !showChooseEnteringModal && Boolean(selectedQueueTeam);
+
+  const handleRequestTeamExit = (teamId: string) => {
+    if (queuedTeams.length === 1) {
+      onTeamExit(teamId, queuedTeams[0].id);
+      return;
+    }
+    if (queuedTeams.length > 1) {
+      setManualExitTeamId(teamId);
+    }
+  };
+
+  const handleConfirmEnteringTeam = (enteringTeamId: string) => {
+    if (!effectiveExitLoserTeam) return;
+    onTeamExit(effectiveExitLoserTeam.id, enteringTeamId);
+    setManualExitTeamId(null);
+  };
+
+  const handleCloseEnteringModal = () => {
+    setManualExitTeamId(null);
+    if (pendingExit && onCancelPendingExit) onCancelPendingExit();
+  };
+
+  const handleConfirmReplaceActive = (activeTeamId: string) => {
+    if (!selectedQueueTeam) return;
+    onTeamExit(activeTeamId, selectedQueueTeam.id);
+    setSelectedQueueTeamId(null);
+  };
 
   const renderTeamPanel = (team: TeamState) => {
     const preset = TEAM_COLORS[team.color];
@@ -245,7 +299,7 @@ export function ScoreboardView({
             <div className="mt-4 flex justify-end border-t border-[#ECECE7] pt-3 dark:border-[#242B27]">
               <button
                 type="button"
-                onClick={() => onTeamExit(team.id)}
+                onClick={() => handleRequestTeamExit(team.id)}
                 className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#D4D4CE] bg-white px-3 text-xs font-medium text-[#525855] transition-colors hover:border-[#B91C1C]/50 hover:bg-[#FEF2F2] hover:text-[#B91C1C] dark:border-[#2E3732] dark:bg-[#1A201D] dark:text-[#94A099] dark:hover:border-[#EF4444]/40 dark:hover:bg-[#2D1616] dark:hover:text-[#F87171]"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -364,14 +418,19 @@ export function ScoreboardView({
               Fila de espera ({queuedTeams.length})
             </h2>
             <span className="text-xs text-[#646B67] dark:text-[#8E9B94]">
-              Entram quando uma equipe perde e sai
+              {isFinished
+                ? 'Entram quando uma equipe perde e sai'
+                : 'Toque em uma equipe para colocá-la na mesa'}
             </span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2.5">
             {queuedTeams.map((team, idx) => (
-              <div
+              <button
                 key={team.id}
-                className="flex items-center gap-2 rounded-xl border border-[#E4E4E0] bg-[#FBFBF9] px-3.5 py-2 dark:border-[#2A332E] dark:bg-[#0E1210]"
+                type="button"
+                disabled={isFinished}
+                onClick={() => setSelectedQueueTeamId(team.id)}
+                className="flex min-h-[42px] items-center gap-2 rounded-xl border border-[#E4E4E0] bg-[#FBFBF9] px-3.5 py-2 text-left transition-colors hover:border-[#15803D]/60 hover:bg-[#F2FBF5] active:scale-[0.98] disabled:cursor-default disabled:hover:border-[#E4E4E0] disabled:hover:bg-[#FBFBF9] dark:border-[#2A332E] dark:bg-[#0E1210] dark:hover:border-[#22C55E]/55 dark:hover:bg-[#132018]"
               >
                 <span className="font-mono text-xs font-semibold text-[#646B67] dark:text-[#8E9B94]">
                   {idx + 1}ª
@@ -387,7 +446,7 @@ export function ScoreboardView({
                   <Cat className="h-3.5 w-3.5" />
                   {team.gatos}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         </section>
@@ -620,6 +679,187 @@ export function ScoreboardView({
       </AnimatePresence>
 
 
+
+      {/* Choose Which Queued Team Enters */}
+      <AnimatePresence>
+        {showChooseEnteringModal && effectiveExitLoserTeam && (
+          <div
+            className="no-print fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={handleCloseEnteringModal}
+              className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full max-w-md rounded-2xl border border-[#E4E4E0] bg-white p-6 shadow-xl dark:border-[#242B27] dark:bg-[#141816]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#15803D] dark:text-[#4ADE80]">
+                    {pendingExit
+                      ? `${pendingExit.winnerName} venceu`
+                      : 'Troca na mesa'}
+                  </p>
+                  <h3 className="font-display mt-0.5 text-lg font-semibold text-[#111312] dark:text-[#F4F5F4]">
+                    Quem entra para jogar?
+                  </h3>
+                  <p className="mt-1 text-xs text-[#646B67] dark:text-[#94A099]">
+                    <strong>{effectiveExitLoserTeam.name}</strong> sai para o
+                    fim da fila. Escolha qual equipe entra na mesa:
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={handleCloseEnteringModal}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#646B67] hover:bg-[#F2F2EE] dark:hover:bg-[#1F2522]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-2">
+                {queuedTeams.map((qTeam, idx) => (
+                  <button
+                    key={qTeam.id}
+                    type="button"
+                    onClick={() => handleConfirmEnteringTeam(qTeam.id)}
+                    className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-xl border border-[#E4E4E0] bg-[#FBFBF9] px-4 py-3 text-left transition-colors hover:border-[#15803D] hover:bg-[#F2FBF5] active:scale-[0.99] dark:border-[#2A332E] dark:bg-[#0E1210] dark:hover:border-[#22C55E] dark:hover:bg-[#132018]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="font-mono text-xs font-semibold text-[#646B67] dark:text-[#8E9B94]">
+                        {idx + 1}ª
+                      </span>
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: TEAM_COLORS[qTeam.color].swatch,
+                        }}
+                      />
+                      <span className="truncate text-sm font-semibold text-[#111312] dark:text-[#F4F5F4]">
+                        {qTeam.name}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#15803D] dark:text-[#4ADE80]">
+                        <Cat className="h-3.5 w-3.5" />
+                        {qTeam.gatos}
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-[#646B67] dark:text-[#8E9B94]" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleCloseEnteringModal}
+                  className="min-h-[40px] rounded-xl border border-[#D4D4CE] px-4 text-xs font-medium text-[#111312] hover:bg-[#F2F2EE] dark:border-[#2E3732] dark:text-[#F4F5F4] dark:hover:bg-[#1F2522]"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Choose Which Active Team Exits When Tapping a Queued Team */}
+      <AnimatePresence>
+        {showReplaceActiveModal && selectedQueueTeam && (
+          <div
+            className="no-print fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedQueueTeamId(null)}
+              className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full max-w-md rounded-2xl border border-[#E4E4E0] bg-white p-6 shadow-xl dark:border-[#242B27] dark:bg-[#141816]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#15803D] dark:text-[#4ADE80]">
+                    Entrada direta da fila
+                  </p>
+                  <h3 className="font-display mt-0.5 text-lg font-semibold text-[#111312] dark:text-[#F4F5F4]">
+                    Colocar {selectedQueueTeam.name} na mesa
+                  </h3>
+                  <p className="mt-1 text-xs text-[#646B67] dark:text-[#94A099]">
+                    Qual equipe sai da mesa para o fim da fila?
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={() => setSelectedQueueTeamId(null)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#646B67] hover:bg-[#F2F2EE] dark:hover:bg-[#1F2522]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-2">
+                {activeTeams.map((aTeam) => (
+                  <button
+                    key={aTeam.id}
+                    type="button"
+                    onClick={() => handleConfirmReplaceActive(aTeam.id)}
+                    className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-xl border border-[#E4E4E0] bg-[#FBFBF9] px-4 py-3 text-left transition-colors hover:border-[#B91C1C]/60 hover:bg-[#FEF2F2] active:scale-[0.99] dark:border-[#2A332E] dark:bg-[#0E1210] dark:hover:border-[#EF4444]/55 dark:hover:bg-[#2D1616]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: TEAM_COLORS[aTeam.color].swatch,
+                        }}
+                      />
+                      <span className="truncate text-sm font-semibold text-[#111312] dark:text-[#F4F5F4]">
+                        {aTeam.name}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-xs font-medium text-[#B91C1C] dark:text-[#F87171]">
+                        Sai
+                      </span>
+                      <LogOut className="h-4 w-4 text-[#B91C1C] dark:text-[#F87171]" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelectedQueueTeamId(null)}
+                  className="min-h-[40px] rounded-xl border border-[#D4D4CE] px-4 text-xs font-medium text-[#111312] hover:bg-[#F2F2EE] dark:border-[#2E3732] dark:text-[#F4F5F4] dark:hover:bg-[#1F2522]"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       <ConfirmModal
         open={showFinishConfirm}

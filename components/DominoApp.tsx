@@ -120,7 +120,8 @@ function checkAutoWinner(
 function rotateTableAfterExit(
   match: Match,
   loserId: string,
-  timestamp: string
+  timestamp: string,
+  preferredEnteringId?: string
 ): {
   nextMatch: Match;
   winnerName: string;
@@ -133,7 +134,10 @@ function rotateTableAfterExit(
   if (!activeIds.includes(loserId)) return null;
 
   const winnerId = activeIds.find((id) => id !== loserId);
-  const enteringId = queueIds[0];
+  const enteringId =
+    preferredEnteringId && queueIds.includes(preferredEnteringId)
+      ? preferredEnteringId
+      : queueIds[0];
   if (!winnerId || !enteringId) return null;
 
   const winnerTeam = match.teams.find((t) => t.id === winnerId);
@@ -158,11 +162,13 @@ function rotateTableAfterExit(
     resetSnapshots[t.id] = { points: 0, gatos: t.gatos };
   }
 
+  const remainingQueue = queueIds.filter((id) => id !== enteringId);
+
   const nextMatch: Match = {
     ...match,
     teams: match.teams.map((t) => ({ ...t, points: 0 })),
     activeTeamIds: [winnerId, enteringId],
-    queueTeamIds: [...queueIds.slice(1), loserId],
+    queueTeamIds: [...remainingQueue, loserId],
     duelHistory: [...(match.duelHistory || []), duel],
     currentRound: match.currentRound + 1,
     events: [],
@@ -285,6 +291,12 @@ function DominoAppInner() {
   });
   const [shareMatch, setShareMatch] = useState<Match | null>(null);
   const [printMatch, setPrintMatch] = useState<Match | null>(null);
+  const [pendingExit, setPendingExit] = useState<{
+    matchId: string;
+    loserId: string;
+    winnerName: string;
+    loserName: string;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -340,6 +352,7 @@ function DominoAppInner() {
     (match: Match) => {
       setMatches((prev) => [match, ...prev]);
       setActiveMatchId(match.id);
+      setPendingExit(null);
       setView('scoreboard');
       playFeedbackSound(settings.soundEnabled, 'round');
       notify('Partida iniciada e salva automaticamente.');
@@ -349,6 +362,7 @@ function DominoAppInner() {
 
   const handleContinueMatch = useCallback((matchId: string) => {
     setActiveMatchId(matchId);
+    setPendingExit(null);
     setView('scoreboard');
   }, []);
 
@@ -409,13 +423,28 @@ function DominoAppInner() {
       };
 
       const autoWin = checkAutoWinner(nextMatchBase);
-      const hasQueue = getQueuedTeams(nextMatchBase).length > 0;
+      const queuedNow = getQueuedTeams(nextMatchBase);
+      const hasQueue = queuedNow.length > 0;
 
       if (autoWin && hasQueue && autoWin.winnerIds.length === 1) {
         const winnerId = autoWin.winnerIds[0];
         const loserId = getActiveTeamIds(nextMatchBase).find(
           (id) => id !== winnerId
         );
+        if (loserId && queuedNow.length > 1) {
+          const winnerTeam = nextMatchBase.teams.find((t) => t.id === winnerId);
+          const loserTeam = nextMatchBase.teams.find((t) => t.id === loserId);
+          updateMatch(activeMatch.id, () => nextMatchBase);
+          setPendingExit({
+            matchId: activeMatch.id,
+            loserId,
+            winnerName: winnerTeam?.name ?? '',
+            loserName: loserTeam?.name ?? '',
+          });
+          playFeedbackSound(settings.soundEnabled, 'win');
+          triggerHaptic(settings.vibrationEnabled, [30, 50, 60]);
+          return;
+        }
         const rotated = loserId
           ? rotateTableAfterExit(nextMatchBase, loserId, event.timestamp)
           : null;
@@ -538,13 +567,28 @@ function DominoAppInner() {
       };
 
       const autoWin = checkAutoWinner(nextMatchBase);
-      const hasQueue = getQueuedTeams(nextMatchBase).length > 0;
+      const queuedNow = getQueuedTeams(nextMatchBase);
+      const hasQueue = queuedNow.length > 0;
 
       if (autoWin && hasQueue && autoWin.winnerIds.length === 1) {
         const winnerId = autoWin.winnerIds[0];
         const loserId = getActiveTeamIds(nextMatchBase).find(
           (id) => id !== winnerId
         );
+        if (loserId && queuedNow.length > 1) {
+          const winnerTeam = nextMatchBase.teams.find((t) => t.id === winnerId);
+          const loserTeam = nextMatchBase.teams.find((t) => t.id === loserId);
+          updateMatch(activeMatch.id, () => nextMatchBase);
+          setPendingExit({
+            matchId: activeMatch.id,
+            loserId,
+            winnerName: winnerTeam?.name ?? '',
+            loserName: loserTeam?.name ?? '',
+          });
+          playFeedbackSound(settings.soundEnabled, 'win');
+          triggerHaptic(settings.vibrationEnabled, [30, 50, 60]);
+          return;
+        }
         const rotated = loserId
           ? rotateTableAfterExit(nextMatchBase, loserId, event.timestamp)
           : null;
@@ -594,14 +638,16 @@ function DominoAppInner() {
   );
 
   const handleTeamExit = useCallback(
-    (loserTeamId: string) => {
+    (loserTeamId: string, enteringTeamId?: string) => {
       if (!activeMatch || activeMatch.status === 'finished') return;
       const rotated = rotateTableAfterExit(
         activeMatch,
         loserTeamId,
-        new Date().toISOString()
+        new Date().toISOString(),
+        enteringTeamId
       );
       if (!rotated) return;
+      setPendingExit(null);
       updateMatch(activeMatch.id, () => rotated.nextMatch);
       playFeedbackSound(settings.soundEnabled, 'round');
       triggerHaptic(settings.vibrationEnabled, [20, 35]);
@@ -617,6 +663,10 @@ function DominoAppInner() {
       notify,
     ]
   );
+
+  const handleCancelPendingExit = useCallback(() => {
+    setPendingExit(null);
+  }, []);
 
   const handleAddTeamToMatch = useCallback(
     (name: string, color: TeamColorKey) => {
@@ -705,6 +755,7 @@ function DominoAppInner() {
         updatedAt: now,
       };
     });
+    setPendingExit(null);
     playFeedbackSound(settings.soundEnabled, 'win');
     triggerHaptic(settings.vibrationEnabled, [30, 50, 60]);
     notify('Jogos encerrados e salvos no histórico.');
@@ -769,6 +820,7 @@ function DominoAppInner() {
   );
 
   const handleResetToHome = useCallback(() => {
+    setPendingExit(null);
     setActiveMatchId(null);
     setView('home');
   }, []);
@@ -824,6 +876,7 @@ function DominoAppInner() {
     setMatches([]);
     setFavorites([]);
     setActiveMatchId(null);
+    setPendingExit(null);
     setView('home');
     notify('Todos os dados locais foram apagados.');
   }, [notify]);
@@ -868,6 +921,12 @@ function DominoAppInner() {
                 onAdjustGato={handleAdjustGato}
                 onAddTeam={handleAddTeamToMatch}
                 onTeamExit={handleTeamExit}
+                pendingExit={
+                  pendingExit && pendingExit.matchId === activeMatch.id
+                    ? pendingExit
+                    : null
+                }
+                onCancelPendingExit={handleCancelPendingExit}
                 onUndo={handleUndo}
                 onFinishMatch={handleFinishMatch}
                 onReopenMatch={handleReopenMatch}

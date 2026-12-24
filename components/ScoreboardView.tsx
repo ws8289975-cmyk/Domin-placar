@@ -14,9 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  formatRoundNumber,
   getActiveTeams,
-  getGatoRuleSummary,
   getMatchLeaderInfo,
   getMatchTitle,
   getMatchWinnerLabel,
@@ -106,11 +104,6 @@ export function ScoreboardView({
   const winnerLabel = getMatchWinnerLabel(match);
   const hasSingleWinner = (match.winnerIds?.length || 0) === 1;
   const isPointsToGatoMode = match.config.gatoRuleMode === 'points_to_gato';
-  const headerMetaLabel = isPointsToGatoMode
-    ? match.config.gatoWinThreshold > 0
-      ? `Meta ${match.config.gatoWinThreshold} gatos`
-      : 'Livre'
-    : `Meta ${match.config.targetScore} pts`;
 
   const openAddTeamModal = () => {
     setNewTeamName(getNextTeamLabel(match.teams.length));
@@ -320,49 +313,10 @@ export function ScoreboardView({
   return (
     <div className="space-y-6">
       {/* Match Summary Header */}
-      <section className="flex flex-col gap-4 border-b border-white/[0.09] pb-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-[#34D399]">
-            {isFinished ? 'Partida finalizada' : 'Partida em andamento'} ·{' '}
-            {match.teams.length} equipes · {headerMetaLabel} ·{' '}
-            {getGatoRuleSummary(match.config)}
-          </p>
-          <h1 className="font-display mt-1 truncate text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
-            Placar geral
-          </h1>
-        </div>
-
-        {/* Key Indicators Strip */}
-        <div className="grid grid-cols-3 gap-6 sm:flex sm:items-end sm:gap-8">
-          <div>
-            <p className="text-xs text-[#94A39B]">Rodada</p>
-            <p className="font-mono text-2xl font-bold tabular-nums text-[#F8FAFC]">
-              {formatRoundNumber(match.currentRound)}
-              {match.config.maxRounds > 0 && (
-                <span className="text-sm font-normal text-[#94A39B]">
-                  /{formatRoundNumber(match.config.maxRounds)}
-                </span>
-              )}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[#94A39B]">Diferença</p>
-            <p className="font-mono text-2xl font-bold tabular-nums text-[#F8FAFC]">
-              {leaderInfo.diff}
-              <span className="ml-1 text-xs font-normal text-[#94A39B]">
-                {leaderInfo.unit}
-              </span>
-            </p>
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs text-[#94A39B]">
-              {isFinished ? 'Resultado' : 'Líder atual'}
-            </p>
-            <p className="font-display truncate text-xl font-bold text-[#34D399]">
-              {isFinished ? winnerLabel : leaderInfo.label}
-            </p>
-          </div>
-        </div>
+      <section className="border-b border-white/[0.09] pb-5">
+        <h1 className="font-display truncate text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
+          Placar geral
+        </h1>
       </section>
 
       {/* Finished Banner when modal dismissed */}

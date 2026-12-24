@@ -263,15 +263,15 @@ export function NewMatchView({
           <button
             type="button"
             onClick={onCancel}
-            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#525855] hover:text-[#111312] dark:text-[#94A099] dark:hover:text-[#F4F5F4]"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#BAE6FD] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Voltar
           </button>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#111312] sm:text-3xl dark:text-[#F4F5F4]">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.85)] sm:text-3xl">
             Nova partida
           </h1>
-          <p className="mt-1 text-sm text-[#646B67] dark:text-[#94A099]">
+          <p className="mt-1 text-sm text-[#CBD5E1] [text-shadow:0_1px_10px_rgba(0,0,0,0.85)]">
             Adicione quantas equipes precisar ({teams.length}/{MAX_TEAMS}) e
             ajuste as regras.
           </p>
@@ -281,7 +281,7 @@ export function NewMatchView({
           type="button"
           onClick={handleAddTeam}
           disabled={teams.length >= MAX_TEAMS}
-          className="flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#15803D] bg-white px-4 text-sm font-semibold text-[#15803D] transition-colors hover:bg-[#15803D] hover:text-white disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#22C55E] dark:bg-[#141816] dark:text-[#4ADE80] dark:hover:bg-[#16A34A] dark:hover:text-white"
+          className="flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#38BDF8]/65 bg-[#061229]/78 px-4 text-sm font-semibold text-[#7DD3FC] shadow-[0_6px_20px_rgba(0,0,0,0.45)] backdrop-blur-md transition-colors hover:bg-[#0EA5E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Plus className="h-4 w-4" />
           Adicionar equipe
@@ -291,7 +291,7 @@ export function NewMatchView({
       {/* Quick Favorites Bar */}
       {favorites.length > 0 && (
         <section className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-medium text-[#646B67] dark:text-[#8E9B94]">
+          <span className="mr-1 text-xs font-medium text-[#CBD5E1] [text-shadow:0_1px_8px_rgba(0,0,0,0.85)]">
             Favoritas (toque para adicionar):
           </span>
           {favorites.map((fav) => (
@@ -299,14 +299,19 @@ export function NewMatchView({
               key={fav.id}
               type="button"
               onClick={() => handleAddFavoriteAsNewTeam(fav)}
-              className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E4E4E0] bg-white px-3 py-1 text-xs font-medium text-[#111312] transition-colors hover:border-[#15803D] dark:border-[#2A332E] dark:bg-[#141816] dark:text-[#E6EAE7] dark:hover:border-[#22C55E]"
+              className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#38BDF8]/30 bg-[#061229]/78 px-3 py-1 text-xs font-medium text-[#F8FAFC] backdrop-blur-md transition-colors hover:border-[#38BDF8]"
             >
               <span
                 className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: TEAM_COLORS[fav.color].swatch }}
+                style={{
+                  backgroundColor:
+                    fav.color === 'ink'
+                      ? '#E2E8F0'
+                      : TEAM_COLORS[fav.color].swatch,
+                }}
               />
               {fav.name}
-              <Plus className="h-3 w-3 text-[#646B67]" />
+              <Plus className="h-3 w-3 text-[#7DD3FC]" />
             </button>
           ))}
         </section>
@@ -319,19 +324,22 @@ export function NewMatchView({
           return (
             <div
               key={team.id}
-              className="rounded-2xl border border-[#E4E4E0] bg-white p-5 sm:p-6 dark:border-[#242B27] dark:bg-[#141816]"
+              className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-b from-[#07142C]/82 to-[#040B19]/88 p-5 shadow-[0_14px_38px_rgba(0,0,0,0.52)] backdrop-blur-md sm:p-6"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span
                     className="h-3.5 w-3.5 rounded-full"
-                    style={{ backgroundColor: preset.swatch }}
+                    style={{
+                      backgroundColor:
+                        team.color === 'ink' ? '#E2E8F0' : preset.swatch,
+                    }}
                   />
-                  <h2 className="font-display text-lg font-semibold text-[#111312] dark:text-[#F4F5F4]">
+                  <h2 className="font-display text-lg font-semibold text-white">
                     {getNextTeamLabel(idx)}
                   </h2>
                   {teams.length > 2 && (
-                    <span className="text-xs text-[#646B67] dark:text-[#8E9B94]">
+                    <span className="text-xs text-[#93C5FD]">
                       {idx < 2 ? 'Na mesa' : `Fila (${idx - 1}ª)`}
                     </span>
                   )}
@@ -341,11 +349,11 @@ export function NewMatchView({
                   <button
                     type="button"
                     onClick={() => handleSaveAsFavorite(team)}
-                    className="flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E4E4E0] px-2.5 py-1 text-xs font-medium text-[#525855] transition-colors hover:border-[#15803D] hover:text-[#15803D] dark:border-[#2A332E] dark:text-[#94A099] dark:hover:border-[#22C55E] dark:hover:text-[#4ADE80]"
+                    className="flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.15] bg-white/[0.05] px-2.5 py-1 text-xs font-medium text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-[#7DD3FC]"
                   >
                     {savedNoticeId === team.id ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[#15803D] dark:text-[#4ADE80]" />
+                        <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
                         Salva
                       </>
                     ) : (
@@ -361,7 +369,7 @@ export function NewMatchView({
                       type="button"
                       onClick={() => handleRemoveTeam(team.id)}
                       aria-label={`Remover ${team.name}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8E9691] transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] dark:hover:bg-[#3B1818] dark:hover:text-[#F87171]"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-[#94A3B8] transition-colors hover:bg-[#EF4444]/20 hover:text-[#FCA5A5]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -372,7 +380,7 @@ export function NewMatchView({
               <div className="mt-4">
                 <label
                   htmlFor={`team-name-${team.id}`}
-                  className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]"
+                  className="block text-xs font-medium text-[#B8CBE8]"
                 >
                   Nome da equipe
                 </label>
@@ -385,7 +393,7 @@ export function NewMatchView({
                     handleUpdateTeam(team.id, { name: e.target.value })
                   }
                   placeholder={getNextTeamLabel(idx)}
-                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2.5 text-sm font-medium text-[#111312] placeholder-[#8E9691] transition-colors focus:border-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4] dark:focus:border-[#22C55E]"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2.5 text-sm font-medium text-white placeholder-[#7C93B8] transition-colors focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                 />
               </div>
 
@@ -396,7 +404,7 @@ export function NewMatchView({
                       key={fav.id}
                       type="button"
                       onClick={() => handleApplyFavorite(team.id, fav)}
-                      className="rounded-md bg-[#F2F2EE] px-2 py-1 text-[11px] font-medium text-[#525855] transition-colors hover:text-[#111312] dark:bg-[#1E2521] dark:text-[#94A099] dark:hover:text-white"
+                      className="rounded-md bg-white/[0.08] px-2 py-1 text-[11px] font-medium text-[#CBD5E1] transition-colors hover:bg-[#0EA5E9]/25 hover:text-white"
                     >
                       Usar: {fav.name}
                     </button>
@@ -405,7 +413,7 @@ export function NewMatchView({
               )}
 
               <div className="mt-4">
-                <span className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]">
+                <span className="block text-xs font-medium text-[#B8CBE8]">
                   Cor ({preset.label})
                 </span>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -422,8 +430,10 @@ export function NewMatchView({
                         }
                         className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform active:scale-95 ${
                           selected
-                            ? 'scale-105 border-[#111312] dark:border-white'
-                            : 'border-transparent hover:scale-105'
+                            ? 'scale-105 border-white shadow-[0_0_12px_rgba(255,255,255,0.45)]'
+                            : opt.key === 'ink'
+                              ? 'border-white/30 hover:scale-105'
+                              : 'border-transparent hover:scale-105'
                         }`}
                         style={{ backgroundColor: opt.swatch }}
                       >
@@ -443,7 +453,7 @@ export function NewMatchView({
           <button
             type="button"
             onClick={handleAddTeam}
-            className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#C7C7C0] bg-transparent p-6 text-sm font-semibold text-[#525855] transition-colors hover:border-[#15803D] hover:bg-[#15803D]/[0.03] hover:text-[#15803D] dark:border-[#303A34] dark:text-[#94A099] dark:hover:border-[#22C55E] dark:hover:text-[#4ADE80]"
+            className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#38BDF8]/45 bg-[#061229]/62 p-6 text-sm font-semibold text-[#BAE6FD] backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#0EA5E9]/18 hover:text-white"
           >
             <Plus className="h-6 w-6" />
             <span>Adicionar outra equipe</span>
@@ -452,8 +462,8 @@ export function NewMatchView({
       </section>
 
       {/* Rules */}
-      <section className="rounded-2xl border border-[#E4E4E0] bg-white p-5 sm:p-6 dark:border-[#242B27] dark:bg-[#141816]">
-        <h2 className="font-display text-lg font-semibold text-[#111312] dark:text-[#F4F5F4]">
+      <section className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-b from-[#07142C]/82 to-[#040B19]/88 p-5 shadow-[0_14px_38px_rgba(0,0,0,0.52)] backdrop-blur-md sm:p-6">
+        <h2 className="font-display text-lg font-semibold text-white">
           Regras de pontuação e gatos
         </h2>
 
@@ -462,7 +472,7 @@ export function NewMatchView({
           <div>
             {gatoRuleMode === 'points_to_gato' ? (
               <>
-                <span className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]">
+                <span className="block text-xs font-medium text-[#B8CBE8]">
                   Meta de gatos para vencer
                 </span>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -479,8 +489,8 @@ export function NewMatchView({
                         }}
                         className={`min-h-[44px] min-w-[74px] rounded-xl px-4 py-2 text-sm font-semibold tabular-nums transition-colors ${
                           active
-                            ? 'bg-[#15803D] text-white dark:bg-[#16A34A]'
-                            : 'border border-[#D8D8D2] bg-[#FBFBF9] text-[#111312] hover:border-[#15803D] dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]'
+                            ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
+                            : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
                         }`}
                       >
                         {val} gatos
@@ -495,8 +505,8 @@ export function NewMatchView({
                     }}
                     className={`min-h-[44px] min-w-[74px] rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
                       gatoTargetMode === 'preset' && gatoWinThreshold === 0
-                        ? 'bg-[#15803D] text-white dark:bg-[#16A34A]'
-                        : 'border border-[#D8D8D2] bg-[#FBFBF9] text-[#111312] hover:border-[#15803D] dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]'
+                        ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
+                        : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
                     }`}
                   >
                     Livre
@@ -506,8 +516,8 @@ export function NewMatchView({
                     onClick={() => setGatoTargetMode('custom')}
                     className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
                       gatoTargetMode === 'custom'
-                        ? 'bg-[#15803D] text-white dark:bg-[#16A34A]'
-                        : 'border border-[#D8D8D2] bg-[#FBFBF9] text-[#111312] hover:border-[#15803D] dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]'
+                        ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
+                        : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
                     }`}
                   >
                     Personalizada
@@ -524,7 +534,7 @@ export function NewMatchView({
                       onChange={(e) =>
                         setGatoWinThreshold(Number(e.target.value))
                       }
-                      className="min-h-[46px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2 text-sm font-semibold tabular-nums text-[#111312] focus:border-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                      className="min-h-[46px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm font-semibold tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                       placeholder="Ex: 7 (0 = livre)"
                     />
                   </div>
@@ -532,7 +542,7 @@ export function NewMatchView({
               </>
             ) : (
               <>
-                <span className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]">
+                <span className="block text-xs font-medium text-[#B8CBE8]">
                   Pontuação para vencer
                 </span>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -549,8 +559,8 @@ export function NewMatchView({
                         }}
                         className={`min-h-[44px] min-w-[74px] rounded-xl px-4 py-2 text-sm font-semibold tabular-nums transition-colors ${
                           active
-                            ? 'bg-[#15803D] text-white dark:bg-[#16A34A]'
-                            : 'border border-[#D8D8D2] bg-[#FBFBF9] text-[#111312] hover:border-[#15803D] dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]'
+                            ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
+                            : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
                         }`}
                       >
                         {val} pts
@@ -562,8 +572,8 @@ export function NewMatchView({
                     onClick={() => setTargetMode('custom')}
                     className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
                       targetMode === 'custom'
-                        ? 'bg-[#15803D] text-white dark:bg-[#16A34A]'
-                        : 'border border-[#D8D8D2] bg-[#FBFBF9] text-[#111312] hover:border-[#15803D] dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]'
+                        ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
+                        : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
                     }`}
                   >
                     Personalizada
@@ -578,7 +588,7 @@ export function NewMatchView({
                       max={9999}
                       value={customTargetInput}
                       onChange={(e) => setCustomTargetInput(e.target.value)}
-                      className="min-h-[46px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2 text-sm font-semibold tabular-nums text-[#111312] focus:border-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                      className="min-h-[46px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm font-semibold tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                       placeholder="Ex: 150"
                     />
                   </div>
@@ -590,7 +600,7 @@ export function NewMatchView({
               <div>
                 <label
                   htmlFor="max-rounds"
-                  className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]"
+                  className="block text-xs font-medium text-[#B8CBE8]"
                 >
                   Limite de rodadas (0 = livre)
                 </label>
@@ -601,13 +611,13 @@ export function NewMatchView({
                   max={200}
                   value={maxRounds}
                   onChange={(e) => setMaxRounds(Number(e.target.value))}
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2 text-sm tabular-nums text-[#111312] focus:border-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                 />
               </div>
               <div>
                 <label
                   htmlFor="quick-points"
-                  className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]"
+                  className="block text-xs font-medium text-[#B8CBE8]"
                 >
                   Botões rápidos de pontos
                 </label>
@@ -617,7 +627,7 @@ export function NewMatchView({
                   value={quickPointsText}
                   onChange={(e) => setQuickPointsText(e.target.value)}
                   placeholder="5, 10, 20, 50"
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2 font-mono text-sm text-[#111312] focus:border-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 font-mono text-sm text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                 />
               </div>
             </div>
@@ -625,7 +635,7 @@ export function NewMatchView({
 
           {/* Gato rules */}
           <div>
-            <span className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]">
+            <span className="block text-xs font-medium text-[#B8CBE8]">
               Regra de contagem dos gatos
             </span>
             <div className="mt-2 space-y-2">
@@ -638,14 +648,14 @@ export function NewMatchView({
                     onClick={() => setGatoRuleMode(opt.value)}
                     className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
                       active
-                        ? 'border-[#15803D] bg-[#15803D]/6 dark:border-[#22C55E] dark:bg-[#22C55E]/10'
-                        : 'border-[#E4E4E0] bg-[#FBFBF9] hover:border-[#C7C7C0] dark:border-[#2A332E] dark:bg-[#0E1210] dark:hover:border-[#3A463F]'
+                        ? 'border-[#38BDF8] bg-[#0EA5E9]/16'
+                        : 'border-white/[0.14] bg-[#040B1A]/70 hover:border-[#38BDF8]/50'
                     }`}
                   >
-                    <p className="text-sm font-semibold text-[#111312] dark:text-[#F4F5F4]">
+                    <p className="text-sm font-semibold text-white">
                       {opt.label}
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#646B67] dark:text-[#94A099]">
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#CBD5E1]">
                       {opt.description}
                     </p>
                   </button>
@@ -654,10 +664,10 @@ export function NewMatchView({
             </div>
 
             {gatoRuleMode === 'points_to_gato' && (
-              <div className="mt-4 max-w-[240px] border-t border-[#E4E4E0] pt-4 dark:border-[#242B27]">
+              <div className="mt-4 max-w-[240px] border-t border-white/[0.12] pt-4">
                 <label
                   htmlFor="points-per-gato"
-                  className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]"
+                  className="block text-xs font-medium text-[#B8CBE8]"
                 >
                   Pontos para ganhar 1 gato
                 </label>
@@ -668,9 +678,9 @@ export function NewMatchView({
                   max={100}
                   value={pointsPerGato}
                   onChange={(e) => setPointsPerGato(Number(e.target.value))}
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2 text-sm font-semibold tabular-nums text-[#111312] focus:border-[#15803D] focus:outline-none dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm font-semibold tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                 />
-                <p className="mt-1.5 text-xs text-[#646B67] dark:text-[#8E9B94]">
+                <p className="mt-1.5 text-xs text-[#B8CBE8]">
                   A equipe que fizer {Math.max(1, Number(pointsPerGato) || 4)}{' '}
                   pontos primeiro ganha 1 gato e zera os pontos de todas as
                   equipes.
@@ -679,11 +689,11 @@ export function NewMatchView({
             )}
 
             {gatoRuleMode === 'bonus_points' && (
-              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E4E4E0] pt-4 sm:grid-cols-2 dark:border-[#242B27]">
+              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-white/[0.12] pt-4 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="gato-points-val"
-                    className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]"
+                    className="block text-xs font-medium text-[#B8CBE8]"
                   >
                     Pontos por gato
                   </label>
@@ -694,13 +704,13 @@ export function NewMatchView({
                     max={500}
                     value={gatoPointsValue}
                     onChange={(e) => setGatoPointsValue(Number(e.target.value))}
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2 text-sm tabular-nums text-[#111312] focus:border-[#15803D] focus:outline-none dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="gato-applies-to"
-                    className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]"
+                    className="block text-xs font-medium text-[#B8CBE8]"
                   >
                     Somar para
                   </label>
@@ -710,20 +720,27 @@ export function NewMatchView({
                     onChange={(e) =>
                       setGatoAppliesTo(e.target.value as GatoAppliesTo)
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3 py-2 text-sm text-[#111312] focus:border-[#15803D] focus:outline-none dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3 py-2 text-sm text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                   >
-                    <option value="self">Própria equipe</option>
-                    <option value="opponent">Demais equipes</option>
+                    <option value="self" className="bg-[#0B152B] text-white">
+                      Própria equipe
+                    </option>
+                    <option
+                      value="opponent"
+                      className="bg-[#0B152B] text-white"
+                    >
+                      Demais equipes
+                    </option>
                   </select>
                 </div>
               </div>
             )}
 
             {gatoRuleMode === 'auto_win' && (
-              <div className="mt-4 max-w-[220px] border-t border-[#E4E4E0] pt-4 dark:border-[#242B27]">
+              <div className="mt-4 max-w-[220px] border-t border-white/[0.12] pt-4">
                 <label
                   htmlFor="gato-win-threshold"
-                  className="block text-xs font-medium text-[#525855] dark:text-[#A3AFA8]"
+                  className="block text-xs font-medium text-[#B8CBE8]"
                 >
                   Quantidade de gatos para vencer
                 </label>
@@ -734,7 +751,7 @@ export function NewMatchView({
                   max={100}
                   value={gatoWinThreshold}
                   onChange={(e) => setGatoWinThreshold(Number(e.target.value))}
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D8D8D2] bg-[#FBFBF9] px-3.5 py-2 text-sm tabular-nums text-[#111312] focus:border-[#15803D] focus:outline-none dark:border-[#2E3732] dark:bg-[#0E1210] dark:text-[#F4F5F4]"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
                 />
               </div>
             )}
@@ -747,13 +764,13 @@ export function NewMatchView({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[52px] rounded-xl border border-[#D4D4CE] px-6 py-3 text-sm font-medium text-[#111312] transition-colors hover:bg-[#EFEFEB] dark:border-[#2E3732] dark:text-[#F4F5F4] dark:hover:bg-[#1D2420]"
+          className="min-h-[52px] rounded-xl border border-white/[0.2] bg-[#061229]/75 px-6 py-3 text-sm font-medium text-[#E2E8F0] backdrop-blur-md transition-colors hover:bg-white/[0.12] hover:text-white"
         >
           Cancelar
         </button>
         <button
           type="submit"
-          className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#15803D] px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#166534] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2 dark:bg-[#16A34A] dark:hover:bg-[#15803D] dark:focus-visible:ring-offset-[#0B0D0C]"
+          className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-[#7DD3FC]/45 bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#2563EB] px-8 py-3 text-sm font-semibold text-white shadow-[0_0_24px_rgba(14,165,233,0.45)] transition-all hover:from-[#0EA5E9] hover:via-[#38BDF8] hover:to-[#3B82F6] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7DD3FC]"
         >
           <Play className="h-4 w-4" />
           Iniciar partida ({teams.length} equipes)

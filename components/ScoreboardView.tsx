@@ -8,7 +8,6 @@ import {
   Check,
   Flag,
   LogOut,
-  Minus,
   Plus,
   Trophy,
   X,
@@ -30,7 +29,6 @@ import { ConfirmModal } from './ConfirmModal';
 interface ScoreboardViewProps {
   match: Match;
   onAddPoints: (teamId: string, delta: number, label?: string) => void;
-  onAdjustGato: (teamId: string, delta: 1 | -1) => void;
   onAddTeam: (name: string, color: TeamColorKey) => void;
   onTeamExit: (loserTeamId: string, enteringTeamId?: string) => void;
   pendingExit?: {
@@ -53,7 +51,6 @@ const MAX_TEAMS = 8;
 export function ScoreboardView({
   match,
   onAddPoints,
-  onAdjustGato,
   onAddTeam,
   onTeamExit,
   pendingExit,
@@ -219,24 +216,6 @@ export function ScoreboardView({
               >
                 {team.gatos}
               </motion.span>
-              <button
-                type="button"
-                disabled={isFinished || team.gatos <= 0}
-                onClick={() => onAdjustGato(team.id, -1)}
-                aria-label={`Remover 1 gato de ${team.name}`}
-                className="ml-1 flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.14] bg-white/[0.06] text-[#E2E8F0] transition-transform hover:bg-white/[0.13] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                disabled={isFinished}
-                onClick={() => onAdjustGato(team.id, 1)}
-                aria-label={`Adicionar 1 gato para ${team.name}`}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#10B981] text-[#052E16] transition-transform hover:bg-[#34D399] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
             </div>
           </div>
 

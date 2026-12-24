@@ -10,7 +10,13 @@ interface AppShellProps {
 
 export function AppShell({ activeView, children }: AppShellProps) {
   return (
-    <div className="no-print flex min-h-screen flex-col bg-[#F7F7F5] text-[#111312] dark:bg-[#0B0D0C] dark:text-[#F4F5F4]">
+    <div
+      className={
+        activeView === 'scoreboard'
+          ? 'no-print flex min-h-screen flex-col bg-[radial-gradient(ellipse_at_top,_#122B20_0%,_#0A110E_48%,_#060908_100%)] text-[#F1F5F3]'
+          : 'no-print flex min-h-screen flex-col bg-[#F7F7F5] text-[#111312] dark:bg-[#0B0D0C] dark:text-[#F4F5F4]'
+      }
+    >
       <main
         className={
           activeView === 'home'

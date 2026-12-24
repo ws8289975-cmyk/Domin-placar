@@ -10,20 +10,14 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  GATO_RULE_OPTIONS,
-  GATO_WIN_PRESETS,
   generateId,
   getNextTeamColor,
   getNextTeamLabel,
-  TARGET_SCORE_PRESETS,
-  TEAM_COLOR_LIST,
   TEAM_COLORS,
 } from '@/lib/domino-constants';
 import type {
   AppSettings,
   FavoriteTeam,
-  GatoAppliesTo,
-  GatoRuleMode,
   Match,
   TeamColorKey,
 } from '@/lib/types';
@@ -68,51 +62,6 @@ export function NewMatchView({
           : settings.defaultTeamBColor,
     },
   ]);
-
-  // Target & rounds
-  const isDefaultPreset = (TARGET_SCORE_PRESETS as readonly number[]).includes(
-    settings.defaultTargetScore
-  );
-  const [targetMode, setTargetMode] = useState<'preset' | 'custom'>(
-    isDefaultPreset ? 'preset' : 'custom'
-  );
-  const [targetScore, setTargetScore] = useState<number>(
-    settings.defaultTargetScore
-  );
-  const [customTargetInput, setCustomTargetInput] = useState<string>(
-    String(settings.defaultTargetScore)
-  );
-  const [maxRounds, setMaxRounds] = useState<number>(settings.defaultMaxRounds);
-
-  // Gato rules
-  const [gatoRuleMode, setGatoRuleMode] = useState<GatoRuleMode>(
-    settings.defaultGatoRuleMode
-  );
-  const [pointsPerGato, setPointsPerGato] = useState<number>(
-    settings.defaultPointsPerGato || 4
-  );
-  const [gatoPointsValue, setGatoPointsValue] = useState<number>(
-    settings.defaultGatoPointsValue
-  );
-  const [gatoAppliesTo, setGatoAppliesTo] = useState<GatoAppliesTo>(
-    settings.defaultGatoAppliesTo
-  );
-  const [gatoWinThreshold, setGatoWinThreshold] = useState<number>(
-    settings.defaultGatoWinThreshold
-  );
-  const isDefaultGatoPreset =
-    settings.defaultGatoWinThreshold === 0 ||
-    (GATO_WIN_PRESETS as readonly number[]).includes(
-      settings.defaultGatoWinThreshold
-    );
-  const [gatoTargetMode, setGatoTargetMode] = useState<'preset' | 'custom'>(
-    isDefaultGatoPreset ? 'preset' : 'custom'
-  );
-
-  // Quick point buttons
-  const [quickPointsText, setQuickPointsText] = useState<string>(
-    settings.quickPointValues.join(', ')
-  );
 
   const [savedNoticeId, setSavedNoticeId] = useState<string | null>(null);
 
@@ -184,19 +133,9 @@ export function NewMatchView({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const parsedTarget =
-      targetMode === 'custom'
-        ? Math.max(10, Math.min(9999, Number(customTargetInput) || 200))
-        : targetScore;
-
-    const parsedQuick = quickPointsText
-      .split(/[,;\s]+/)
-      .map((s) => Number(s.trim()))
-      .filter((n) => Number.isFinite(n) && n > 0 && n <= 500);
-
     const quickPointValues =
-      parsedQuick.length > 0
-        ? Array.from(new Set(parsedQuick)).slice(0, 6)
+      settings.quickPointValues.length > 0
+        ? Array.from(new Set(settings.quickPointValues)).slice(0, 6)
         : [1, 2, 4];
 
     const finalTeams = teams.map((t, idx) => ({
@@ -213,6 +152,7 @@ export function NewMatchView({
       roundStartSnapshots[t.id] = { points: 0, gatos: 0 };
     }
 
+    const gatoRuleMode = settings.defaultGatoRuleMode;
     const now = new Date().toISOString();
     const match: Match = {
       id: generateId(),
@@ -220,27 +160,27 @@ export function NewMatchView({
       createdAt: now,
       updatedAt: now,
       config: {
-        targetScore: parsedTarget,
-        maxRounds: Math.max(0, Math.min(200, Number(maxRounds) || 0)),
+        targetScore: Math.max(10, settings.defaultTargetScore || 200),
+        maxRounds: Math.max(0, Number(settings.defaultMaxRounds) || 0),
         gatoRuleMode,
-        pointsPerGato: Math.max(1, Math.min(100, Number(pointsPerGato) || 4)),
+        pointsPerGato: Math.max(1, Number(settings.defaultPointsPerGato) || 4),
         gatoPointsValue: Math.max(
           1,
-          Math.min(500, Number(gatoPointsValue) || 4)
+          Number(settings.defaultGatoPointsValue) || 4
         ),
-        gatoAppliesTo,
+        gatoAppliesTo: settings.defaultGatoAppliesTo,
         gatoWinThreshold:
           gatoRuleMode === 'points_to_gato'
             ? Math.max(
                 0,
                 Math.min(
                   100,
-                  Number.isFinite(Number(gatoWinThreshold))
-                    ? Math.round(Number(gatoWinThreshold))
+                  Number.isFinite(Number(settings.defaultGatoWinThreshold))
+                    ? Math.round(Number(settings.defaultGatoWinThreshold))
                     : 5
                 )
               )
-            : Math.max(1, Math.min(100, Number(gatoWinThreshold) || 5)),
+            : Math.max(1, Number(settings.defaultGatoWinThreshold) || 5),
         quickPointValues,
       },
       teams: finalTeams,
@@ -258,33 +198,14 @@ export function NewMatchView({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#BAE6FD] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Voltar
-          </button>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.85)] sm:text-3xl">
-            Nova partida
-          </h1>
-          <p className="mt-1 text-sm text-[#CBD5E1] [text-shadow:0_1px_10px_rgba(0,0,0,0.85)]">
-            Adicione quantas equipes precisar ({teams.length}/{MAX_TEAMS}) e
-            ajuste as regras.
-          </p>
-        </div>
-
+      <div>
         <button
           type="button"
-          onClick={handleAddTeam}
-          disabled={teams.length >= MAX_TEAMS}
-          className="flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#38BDF8]/65 bg-[#061229]/78 px-4 text-sm font-semibold text-[#7DD3FC] shadow-[0_6px_20px_rgba(0,0,0,0.45)] backdrop-blur-md transition-colors hover:bg-[#0EA5E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+          onClick={onCancel}
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[#BAE6FD] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] hover:text-white"
         >
-          <Plus className="h-4 w-4" />
-          Adicionar equipe
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Voltar
         </button>
       </div>
 
@@ -411,40 +332,6 @@ export function NewMatchView({
                   ))}
                 </div>
               )}
-
-              <div className="mt-4">
-                <span className="block text-xs font-medium text-[#B8CBE8]">
-                  Cor ({preset.label})
-                </span>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {TEAM_COLOR_LIST.map((opt) => {
-                    const selected = opt.key === team.color;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        title={opt.label}
-                        aria-label={`Cor ${opt.label}`}
-                        onClick={() =>
-                          handleUpdateTeam(team.id, { color: opt.key })
-                        }
-                        className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform active:scale-95 ${
-                          selected
-                            ? 'scale-105 border-white shadow-[0_0_12px_rgba(255,255,255,0.45)]'
-                            : opt.key === 'ink'
-                              ? 'border-white/30 hover:scale-105'
-                              : 'border-transparent hover:scale-105'
-                        }`}
-                        style={{ backgroundColor: opt.swatch }}
-                      >
-                        {selected && (
-                          <Check className="h-4 w-4 text-white drop-shadow" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           );
         })}
@@ -459,304 +346,6 @@ export function NewMatchView({
             <span>Adicionar outra equipe</span>
           </button>
         )}
-      </section>
-
-      {/* Rules */}
-      <section className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-b from-[#07142C]/82 to-[#040B19]/88 p-5 shadow-[0_14px_38px_rgba(0,0,0,0.52)] backdrop-blur-md sm:p-6">
-        <h2 className="font-display text-lg font-semibold text-white">
-          Regras de pontuação e gatos
-        </h2>
-
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Target score / gato meta */}
-          <div>
-            {gatoRuleMode === 'points_to_gato' ? (
-              <>
-                <span className="block text-xs font-medium text-[#B8CBE8]">
-                  Meta de gatos para vencer
-                </span>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {GATO_WIN_PRESETS.map((val) => {
-                    const active =
-                      gatoTargetMode === 'preset' && gatoWinThreshold === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => {
-                          setGatoTargetMode('preset');
-                          setGatoWinThreshold(val);
-                        }}
-                        className={`min-h-[44px] min-w-[74px] rounded-xl px-4 py-2 text-sm font-semibold tabular-nums transition-colors ${
-                          active
-                            ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
-                            : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
-                        }`}
-                      >
-                        {val} gatos
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGatoTargetMode('preset');
-                      setGatoWinThreshold(0);
-                    }}
-                    className={`min-h-[44px] min-w-[74px] rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                      gatoTargetMode === 'preset' && gatoWinThreshold === 0
-                        ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
-                        : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
-                    }`}
-                  >
-                    Livre
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGatoTargetMode('custom')}
-                    className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                      gatoTargetMode === 'custom'
-                        ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
-                        : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
-                    }`}
-                  >
-                    Personalizada
-                  </button>
-                </div>
-
-                {gatoTargetMode === 'custom' && (
-                  <div className="mt-3 max-w-[200px]">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={gatoWinThreshold}
-                      onChange={(e) =>
-                        setGatoWinThreshold(Number(e.target.value))
-                      }
-                      className="min-h-[46px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm font-semibold tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                      placeholder="Ex: 7 (0 = livre)"
-                    />
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <span className="block text-xs font-medium text-[#B8CBE8]">
-                  Pontuação para vencer
-                </span>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {TARGET_SCORE_PRESETS.map((val) => {
-                    const active =
-                      targetMode === 'preset' && targetScore === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => {
-                          setTargetMode('preset');
-                          setTargetScore(val);
-                        }}
-                        className={`min-h-[44px] min-w-[74px] rounded-xl px-4 py-2 text-sm font-semibold tabular-nums transition-colors ${
-                          active
-                            ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
-                            : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
-                        }`}
-                      >
-                        {val} pts
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => setTargetMode('custom')}
-                    className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                      targetMode === 'custom'
-                        ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-[0_0_16px_rgba(14,165,233,0.4)]'
-                        : 'border border-white/[0.15] bg-[#040B1A]/75 text-[#E2E8F0] hover:border-[#38BDF8]'
-                    }`}
-                  >
-                    Personalizada
-                  </button>
-                </div>
-
-                {targetMode === 'custom' && (
-                  <div className="mt-3 max-w-[200px]">
-                    <input
-                      type="number"
-                      min={10}
-                      max={9999}
-                      value={customTargetInput}
-                      onChange={(e) => setCustomTargetInput(e.target.value)}
-                      className="min-h-[46px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm font-semibold tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                      placeholder="Ex: 150"
-                    />
-                  </div>
-                )}
-              </>
-            )}
-
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="max-rounds"
-                  className="block text-xs font-medium text-[#B8CBE8]"
-                >
-                  Limite de rodadas (0 = livre)
-                </label>
-                <input
-                  id="max-rounds"
-                  type="number"
-                  min={0}
-                  max={200}
-                  value={maxRounds}
-                  onChange={(e) => setMaxRounds(Number(e.target.value))}
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="quick-points"
-                  className="block text-xs font-medium text-[#B8CBE8]"
-                >
-                  Botões rápidos de pontos
-                </label>
-                <input
-                  id="quick-points"
-                  type="text"
-                  value={quickPointsText}
-                  onChange={(e) => setQuickPointsText(e.target.value)}
-                  placeholder="5, 10, 20, 50"
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 font-mono text-sm text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Gato rules */}
-          <div>
-            <span className="block text-xs font-medium text-[#B8CBE8]">
-              Regra de contagem dos gatos
-            </span>
-            <div className="mt-2 space-y-2">
-              {GATO_RULE_OPTIONS.map((opt) => {
-                const active = gatoRuleMode === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setGatoRuleMode(opt.value)}
-                    className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
-                      active
-                        ? 'border-[#38BDF8] bg-[#0EA5E9]/16'
-                        : 'border-white/[0.14] bg-[#040B1A]/70 hover:border-[#38BDF8]/50'
-                    }`}
-                  >
-                    <p className="text-sm font-semibold text-white">
-                      {opt.label}
-                    </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#CBD5E1]">
-                      {opt.description}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {gatoRuleMode === 'points_to_gato' && (
-              <div className="mt-4 max-w-[240px] border-t border-white/[0.12] pt-4">
-                <label
-                  htmlFor="points-per-gato"
-                  className="block text-xs font-medium text-[#B8CBE8]"
-                >
-                  Pontos para ganhar 1 gato
-                </label>
-                <input
-                  id="points-per-gato"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={pointsPerGato}
-                  onChange={(e) => setPointsPerGato(Number(e.target.value))}
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm font-semibold tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                />
-                <p className="mt-1.5 text-xs text-[#B8CBE8]">
-                  A equipe que fizer {Math.max(1, Number(pointsPerGato) || 4)}{' '}
-                  pontos primeiro ganha 1 gato e zera os pontos de todas as
-                  equipes.
-                </p>
-              </div>
-            )}
-
-            {gatoRuleMode === 'bonus_points' && (
-              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-white/[0.12] pt-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="gato-points-val"
-                    className="block text-xs font-medium text-[#B8CBE8]"
-                  >
-                    Pontos por gato
-                  </label>
-                  <input
-                    id="gato-points-val"
-                    type="number"
-                    min={1}
-                    max={500}
-                    value={gatoPointsValue}
-                    onChange={(e) => setGatoPointsValue(Number(e.target.value))}
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="gato-applies-to"
-                    className="block text-xs font-medium text-[#B8CBE8]"
-                  >
-                    Somar para
-                  </label>
-                  <select
-                    id="gato-applies-to"
-                    value={gatoAppliesTo}
-                    onChange={(e) =>
-                      setGatoAppliesTo(e.target.value as GatoAppliesTo)
-                    }
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3 py-2 text-sm text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                  >
-                    <option value="self" className="bg-[#0B152B] text-white">
-                      Própria equipe
-                    </option>
-                    <option
-                      value="opponent"
-                      className="bg-[#0B152B] text-white"
-                    >
-                      Demais equipes
-                    </option>
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {gatoRuleMode === 'auto_win' && (
-              <div className="mt-4 max-w-[220px] border-t border-white/[0.12] pt-4">
-                <label
-                  htmlFor="gato-win-threshold"
-                  className="block text-xs font-medium text-[#B8CBE8]"
-                >
-                  Quantidade de gatos para vencer
-                </label>
-                <input
-                  id="gato-win-threshold"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={gatoWinThreshold}
-                  onChange={(e) => setGatoWinThreshold(Number(e.target.value))}
-                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-white/[0.16] bg-[#040B1A]/75 px-3.5 py-2 text-sm tabular-nums text-white focus:border-[#38BDF8] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/30"
-                />
-              </div>
-            )}
-          </div>
-        </div>
       </section>
 
       {/* Bottom Submit Bar */}

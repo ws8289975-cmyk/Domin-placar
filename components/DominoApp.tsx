@@ -55,30 +55,10 @@ import { StatsView } from './StatsView';
 function checkAutoWinner(
   match: Match
 ): { winnerIds: string[]; winReason: string } | null {
-  const { targetScore, gatoRuleMode, gatoWinThreshold } = match.config;
+  const { targetScore, gatoRuleMode } = match.config;
   const activeTeams = getActiveTeams(match);
 
   if (gatoRuleMode === 'points_to_gato') {
-    if (gatoWinThreshold > 0) {
-      const getDuelGatos = (t: TeamState) =>
-        Math.max(0, t.gatos - (match.roundStartSnapshots[t.id]?.gatos ?? 0));
-      const reachedGatos = activeTeams.filter(
-        (t) => getDuelGatos(t) >= gatoWinThreshold
-      );
-      if (reachedGatos.length > 0) {
-        const maxDuelGatos = Math.max(...activeTeams.map(getDuelGatos));
-        const winnerIds = activeTeams
-          .filter((t) => getDuelGatos(t) === maxDuelGatos)
-          .map((t) => t.id);
-        return {
-          winnerIds,
-          winReason:
-            winnerIds.length > 1
-              ? `Empate na meta de ${gatoWinThreshold} gatos`
-              : `Atingiu a meta de ${gatoWinThreshold} gatos`,
-        };
-      }
-    }
     return null;
   }
 
@@ -95,23 +75,6 @@ function checkAutoWinner(
           ? `Empate na meta de ${targetScore} pontos`
           : `Atingiu a meta de ${targetScore} pontos`,
     };
-  }
-
-  if (gatoRuleMode === 'auto_win' && gatoWinThreshold > 0) {
-    const reachedGatos = activeTeams.filter((t) => t.gatos >= gatoWinThreshold);
-    if (reachedGatos.length > 0) {
-      const maxGatos = Math.max(...activeTeams.map((t) => t.gatos));
-      const winnerIds = activeTeams
-        .filter((t) => t.gatos === maxGatos)
-        .map((t) => t.id);
-      return {
-        winnerIds,
-        winReason:
-          winnerIds.length > 1
-            ? `Empate no limite de ${gatoWinThreshold} gatos`
-            : `Atingiu ${gatoWinThreshold} gatos`,
-      };
-    }
   }
 
   return null;
@@ -771,7 +734,6 @@ function DominoAppInner() {
                 settings={settings}
                 favorites={favorites}
                 onCreateMatch={handleCreateMatch}
-                onSaveFavorite={handleSaveFavorite}
                 onCancel={() => setView(activeMatch ? 'scoreboard' : 'home')}
                 onNotify={notify}
               />

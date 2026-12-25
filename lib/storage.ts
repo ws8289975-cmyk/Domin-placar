@@ -76,6 +76,12 @@ function normalizeMatch(raw: unknown): Match | null {
           typeof m.config?.pointsPerGato === 'number' && m.config.pointsPerGato > 0
             ? m.config.pointsPerGato
             : 4,
+        gatoWinThreshold:
+          m.status === 'in_progress'
+            ? 0
+            : typeof m.config?.gatoWinThreshold === 'number'
+              ? m.config.gatoWinThreshold
+              : 0,
         quickPointValues:
           m.status === 'in_progress' && isOldFourPreset
             ? DEFAULT_SETTINGS.quickPointValues
@@ -193,7 +199,7 @@ function normalizeMatch(raw: unknown): Match | null {
       pointsPerGato: Number(cfg.pointsPerGato) || 4,
       gatoPointsValue: Number(cfg.gatoPointsValue) || 4,
       gatoAppliesTo: cfg.gatoAppliesTo === 'opponent' ? 'opponent' : 'self',
-      gatoWinThreshold: Number(cfg.gatoWinThreshold) || 5,
+      gatoWinThreshold: Number(cfg.gatoWinThreshold) || 0,
       quickPointValues: Array.isArray(cfg.quickPointValues)
         ? (cfg.quickPointValues as number[]).filter((n) => Number.isFinite(n) && n > 0)
         : DEFAULT_SETTINGS.quickPointValues,
@@ -237,6 +243,7 @@ export function loadSettings(): AppSettings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
     const needsRuleUpgrade = (parsed.ruleVersion ?? 1) < 4;
+    const needsNoGatoLimit = (parsed.ruleVersion ?? 1) < 5;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
@@ -248,11 +255,11 @@ export function loadSettings(): AppSettings {
         parsed.defaultPointsPerGato > 0
           ? parsed.defaultPointsPerGato
           : 4,
-      defaultGatoWinThreshold: needsRuleUpgrade
-        ? 5
+      defaultGatoWinThreshold: needsNoGatoLimit
+        ? 0
         : typeof parsed.defaultGatoWinThreshold === 'number'
           ? parsed.defaultGatoWinThreshold
-          : 5,
+          : 0,
       defaultTargetScore: needsRuleUpgrade
         ? 20
         : parsed.defaultTargetScore || DEFAULT_SETTINGS.defaultTargetScore,
@@ -264,7 +271,7 @@ export function loadSettings(): AppSettings {
               .filter((n) => Number.isFinite(n) && n > 0)
               .slice(0, 6)
           : DEFAULT_SETTINGS.quickPointValues,
-      ruleVersion: 4,
+      ruleVersion: 5,
     };
   } catch {
     return DEFAULT_SETTINGS;

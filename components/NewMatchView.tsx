@@ -3,8 +3,6 @@
 import { useState } from 'react';
 import {
   ArrowLeft,
-  Bookmark,
-  Check,
   Play,
   Plus,
   Trash2,
@@ -32,7 +30,6 @@ interface NewMatchViewProps {
   settings: AppSettings;
   favorites: FavoriteTeam[];
   onCreateMatch: (match: Match) => void;
-  onSaveFavorite: (team: FavoriteTeam) => void;
   onCancel: () => void;
   onNotify: (message: string) => void;
 }
@@ -43,7 +40,6 @@ export function NewMatchView({
   settings,
   favorites,
   onCreateMatch,
-  onSaveFavorite,
   onCancel,
   onNotify,
 }: NewMatchViewProps) {
@@ -62,8 +58,6 @@ export function NewMatchView({
           : settings.defaultTeamBColor,
     },
   ]);
-
-  const [savedNoticeId, setSavedNoticeId] = useState<string | null>(null);
 
   const handleAddTeam = () => {
     if (teams.length >= MAX_TEAMS) {
@@ -113,23 +107,6 @@ export function NewMatchView({
     onNotify(`"${fav.name}" adicionada à partida.`);
   };
 
-  const handleSaveAsFavorite = (team: DraftTeam) => {
-    const name = team.name.trim();
-    if (!name) {
-      onNotify('Informe um nome para salvar nos favoritos.');
-      return;
-    }
-    onSaveFavorite({
-      id: generateId(),
-      name,
-      color: team.color,
-      createdAt: new Date().toISOString(),
-    });
-    setSavedNoticeId(team.id);
-    setTimeout(() => setSavedNoticeId(null), 1800);
-    onNotify(`"${name}" salva nas equipes favoritas.`);
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -169,18 +146,7 @@ export function NewMatchView({
           Number(settings.defaultGatoPointsValue) || 4
         ),
         gatoAppliesTo: settings.defaultGatoAppliesTo,
-        gatoWinThreshold:
-          gatoRuleMode === 'points_to_gato'
-            ? Math.max(
-                0,
-                Math.min(
-                  100,
-                  Number.isFinite(Number(settings.defaultGatoWinThreshold))
-                    ? Math.round(Number(settings.defaultGatoWinThreshold))
-                    : 5
-                )
-              )
-            : Math.max(1, Number(settings.defaultGatoWinThreshold) || 5),
+        gatoWinThreshold: 0,
         quickPointValues,
       },
       teams: finalTeams,
@@ -266,36 +232,16 @@ export function NewMatchView({
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                {teams.length > 2 && (
                   <button
                     type="button"
-                    onClick={() => handleSaveAsFavorite(team)}
-                    className="flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.15] bg-white/[0.05] px-2.5 py-1 text-xs font-medium text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-[#7DD3FC]"
+                    onClick={() => handleRemoveTeam(team.id)}
+                    aria-label={`Remover ${team.name}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-[#94A3B8] transition-colors hover:bg-[#EF4444]/20 hover:text-[#FCA5A5]"
                   >
-                    {savedNoticeId === team.id ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
-                        Salva
-                      </>
-                    ) : (
-                      <>
-                        <Bookmark className="h-3.5 w-3.5" />
-                        Favorita
-                      </>
-                    )}
+                    <Trash2 className="h-4 w-4" />
                   </button>
-
-                  {teams.length > 2 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveTeam(team.id)}
-                      aria-label={`Remover ${team.name}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-[#94A3B8] transition-colors hover:bg-[#EF4444]/20 hover:text-[#FCA5A5]"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
 
               <div className="mt-4">

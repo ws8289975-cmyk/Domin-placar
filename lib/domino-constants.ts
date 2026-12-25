@@ -166,11 +166,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultPointsPerGato: 4,
   defaultGatoPointsValue: 4,
   defaultGatoAppliesTo: 'self',
-  defaultGatoWinThreshold: 5,
+  defaultGatoWinThreshold: 0,
   defaultTeamAColor: 'emerald',
   defaultTeamBColor: 'ink',
   quickPointValues: [1, 2, 4],
-  ruleVersion: 4,
+  ruleVersion: 5,
 };
 
 export function generateId(): string {

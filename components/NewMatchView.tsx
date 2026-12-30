@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Play,
@@ -13,18 +13,19 @@ import {
   getNextTeamLabel,
   TEAM_COLORS,
 } from '@/lib/domino-constants';
+import {
+  clearNewMatchDraft,
+  loadNewMatchDraft,
+  saveNewMatchDraft,
+  type NewMatchDraftTeam,
+} from '@/lib/storage';
 import type {
   AppSettings,
   FavoriteTeam,
   Match,
-  TeamColorKey,
 } from '@/lib/types';
 
-interface DraftTeam {
-  id: string;
-  name: string;
-  color: TeamColorKey;
-}
+type DraftTeam = NewMatchDraftTeam;
 
 interface NewMatchViewProps {
   settings: AppSettings;
@@ -43,21 +44,34 @@ export function NewMatchView({
   onCancel,
   onNotify,
 }: NewMatchViewProps) {
-  const [teams, setTeams] = useState<DraftTeam[]>(() => [
-    {
-      id: generateId(),
-      name: 'Equipe A',
-      color: settings.defaultTeamAColor,
-    },
-    {
-      id: generateId(),
-      name: 'Equipe B',
-      color:
-        settings.defaultTeamBColor === settings.defaultTeamAColor
-          ? getNextTeamColor([settings.defaultTeamAColor])
-          : settings.defaultTeamBColor,
-    },
-  ]);
+  const [teams, setTeams] = useState<DraftTeam[]>(() => {
+    const draft = loadNewMatchDraft();
+    if (draft) return draft;
+    return [
+      {
+        id: generateId(),
+        name: 'Equipe A',
+        color: settings.defaultTeamAColor,
+      },
+      {
+        id: generateId(),
+        name: 'Equipe B',
+        color:
+          settings.defaultTeamBColor === settings.defaultTeamAColor
+            ? getNextTeamColor([settings.defaultTeamAColor])
+            : settings.defaultTeamBColor,
+      },
+    ];
+  });
+
+  useEffect(() => {
+    saveNewMatchDraft(teams);
+  }, [teams]);
+
+  const handleCancel = () => {
+    clearNewMatchDraft();
+    onCancel();
+  };
 
   const handleAddTeam = () => {
     if (teams.length >= MAX_TEAMS) {
@@ -159,6 +173,7 @@ export function NewMatchView({
       roundStartSnapshots,
     };
 
+    clearNewMatchDraft();
     onCreateMatch(match);
   };
 
@@ -167,7 +182,7 @@ export function NewMatchView({
       <div>
         <button
           type="button"
-          onClick={onCancel}
+          onClick={handleCancel}
           className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[#BAE6FD] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
@@ -298,7 +313,7 @@ export function NewMatchView({
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
         <button
           type="button"
-          onClick={onCancel}
+          onClick={handleCancel}
           className="min-h-[52px] rounded-xl border border-white/[0.2] bg-[#061229]/75 px-6 py-3 text-sm font-medium text-[#E2E8F0] backdrop-blur-md transition-colors hover:bg-white/[0.12] hover:text-white"
         >
           Cancelar

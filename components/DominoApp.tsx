@@ -23,10 +23,12 @@ import {
   clearAllLocalData,
   exportBackupJson,
   loadActiveMatchId,
+  loadActiveView,
   loadFavorites,
   loadMatches,
   loadSettings,
   saveActiveMatchId,
+  saveActiveView,
   saveFavorites,
   saveMatches,
   saveSettings,
@@ -237,21 +239,51 @@ export function DominoApp() {
   return <DominoAppInner />;
 }
 
+function loadInitialSession() {
+  const savedMatches = loadMatches();
+  const savedActiveId = loadActiveMatchId();
+  const savedView = loadActiveView();
+
+  const resolvedActiveMatchId =
+    savedActiveId && savedMatches.some((m) => m.id === savedActiveId)
+      ? savedActiveId
+      : savedView === 'home'
+        ? null
+        : savedMatches.find((m) => m.status === 'in_progress')?.id ?? null;
+
+  let resolvedView: AppView = 'home';
+  if (savedView === 'scoreboard') {
+    resolvedView = resolvedActiveMatchId ? 'scoreboard' : 'home';
+  } else if (
+    savedView === 'home' ||
+    savedView === 'new-match' ||
+    savedView === 'history' ||
+    savedView === 'stats' ||
+    savedView === 'settings'
+  ) {
+    resolvedView = savedView;
+  } else if (resolvedActiveMatchId) {
+    resolvedView = 'scoreboard';
+  }
+
+  return {
+    matches: savedMatches,
+    activeMatchId: resolvedActiveMatchId,
+    view: resolvedView,
+  };
+}
+
 function DominoAppInner() {
-  const [view, setView] = useState<AppView>('home');
+  const [initialSession] = useState(loadInitialSession);
+  const [view, setView] = useState<AppView>(initialSession.view);
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
-  const [matches, setMatches] = useState<Match[]>(() => loadMatches());
+  const [matches, setMatches] = useState<Match[]>(initialSession.matches);
   const [favorites, setFavorites] = useState<FavoriteTeam[]>(() =>
     loadFavorites()
   );
-  const [activeMatchId, setActiveMatchId] = useState<string | null>(() => {
-    const savedMatches = loadMatches();
-    const savedActive = loadActiveMatchId();
-    if (savedActive && savedMatches.some((m) => m.id === savedActive)) {
-      return savedActive;
-    }
-    return savedMatches.find((m) => m.status === 'in_progress')?.id ?? null;
-  });
+  const [activeMatchId, setActiveMatchId] = useState<string | null>(
+    initialSession.activeMatchId
+  );
   const [shareMatch, setShareMatch] = useState<Match | null>(null);
   const [printMatch, setPrintMatch] = useState<Match | null>(null);
   const [pendingExit, setPendingExit] = useState<{
@@ -262,6 +294,13 @@ function DominoAppInner() {
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestStateRef = useRef({
+    settings,
+    matches,
+    favorites,
+    activeMatchId,
+    view,
+  });
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -276,6 +315,17 @@ function DominoAppInner() {
     else root.classList.remove('dark');
     document.title = settings.appName || 'Dominó Placar';
   }, [settings.theme, settings.appName]);
+
+  // Keep latest snapshot for synchronous flush when app is closed/backgrounded
+  useEffect(() => {
+    latestStateRef.current = {
+      settings,
+      matches,
+      favorites,
+      activeMatchId,
+      view,
+    };
+  }, [settings, matches, favorites, activeMatchId, view]);
 
   // Auto-save to localStorage
   useEffect(() => {
@@ -293,6 +343,33 @@ function DominoAppInner() {
   useEffect(() => {
     saveActiveMatchId(activeMatchId);
   }, [activeMatchId]);
+
+  useEffect(() => {
+    saveActiveView(view);
+  }, [view]);
+
+  // Guarantee flush when closing, reloading, or switching away from the app
+  useEffect(() => {
+    const flushAll = () => {
+      const current = latestStateRef.current;
+      saveSettings(current.settings);
+      saveMatches(current.matches);
+      saveFavorites(current.favorites);
+      saveActiveMatchId(current.activeMatchId);
+      saveActiveView(current.view);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushAll();
+    };
+    window.addEventListener('pagehide', flushAll);
+    window.addEventListener('beforeunload', flushAll);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushAll);
+      window.removeEventListener('beforeunload', flushAll);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   const activeMatch = useMemo(() => {
     if (activeMatchId) {

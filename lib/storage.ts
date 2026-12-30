@@ -6,14 +6,24 @@ import type {
   PersistedBackup,
   RoundSummary,
   ScoreEvent,
+  TeamColorKey,
   TeamState,
+  AppView,
 } from './types';
+
+export interface NewMatchDraftTeam {
+  id: string;
+  name: string;
+  color: TeamColorKey;
+}
 
 export const STORAGE_KEYS = {
   settings: 'domino_placar_settings_v1',
   matches: 'domino_placar_matches_v1',
   favorites: 'domino_placar_favorites_v1',
   activeMatchId: 'domino_placar_active_match_v1',
+  view: 'domino_placar_view_v1',
+  newMatchDraft: 'domino_placar_new_match_draft_v1',
 } as const;
 
 function canUseStorage(): boolean {
@@ -352,6 +362,76 @@ export function saveActiveMatchId(id: string | null): void {
     } else {
       window.localStorage.removeItem(STORAGE_KEYS.activeMatchId);
     }
+  } catch {
+    // Ignorar falha
+  }
+}
+
+const VALID_VIEWS: ReadonlySet<AppView> = new Set<AppView>([
+  'home',
+  'new-match',
+  'scoreboard',
+  'history',
+  'stats',
+  'settings',
+]);
+
+export function loadActiveView(): AppView | null {
+  if (!canUseStorage()) return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.view);
+    if (raw && VALID_VIEWS.has(raw as AppView)) {
+      return raw as AppView;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveView(view: AppView): void {
+  if (!canUseStorage()) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.view, view);
+  } catch {
+    // Ignorar falha
+  }
+}
+
+export function loadNewMatchDraft(): NewMatchDraftTeam[] | null {
+  if (!canUseStorage()) return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.newMatchDraft);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length < 2) return null;
+    const valid = parsed.filter(
+      (item): item is NewMatchDraftTeam =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.color === 'string'
+    );
+    return valid.length >= 2 ? valid : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveNewMatchDraft(teams: NewMatchDraftTeam[]): void {
+  if (!canUseStorage()) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.newMatchDraft, JSON.stringify(teams));
+  } catch {
+    // Ignorar falha
+  }
+}
+
+export function clearNewMatchDraft(): void {
+  if (!canUseStorage()) return;
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.newMatchDraft);
   } catch {
     // Ignorar falha
   }
